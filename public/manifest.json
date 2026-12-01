@@ -1,0 +1,20 @@
+{
+  "name": "diashow — a digital diaprojector",
+  "short_name": "diashow",
+  "description": "A digital diaprojector that plays local images with warm incandescent light, film grain, dust, and mechanical slide-advance.",
+  "id": "/diashow/",
+  "start_url": "/diashow/",
+  "scope": "/diashow/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d0a07",
+  "theme_color": "#1a120b",
+  "icons": [
+    {
+      "src": "/diashow/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
