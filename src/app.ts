@@ -25,11 +25,11 @@ export class App {
   private folderInput: HTMLInputElement
 
   constructor() {
-    const canvas = document.getElementById('stage')
-    if (!canvas) throw new Error('#stage canvas not found')
-    this.canvas = canvas
-    this.container = canvas.parentElement ?? document.body
-    this.renderer = new Renderer(canvas)
+    const el = document.getElementById('stage')
+    if (!el || !(el instanceof HTMLCanvasElement)) throw new Error('#stage canvas not found')
+    this.canvas = el
+    this.container = el.parentElement ?? document.body
+    this.renderer = new Renderer(el)
 
     // Hidden file inputs (created here so later stages can reuse them).
     this.fileInput = document.createElement('input')
@@ -45,7 +45,7 @@ export class App {
 
     this.folderInput = document.createElement('input')
     this.folderInput.type = 'file'
-    // @ts-expect-error — webkitdirectory is non-standard but widely supported.
+    // webkitdirectory is non-standard but widely supported.
     this.folderInput.setAttribute('webkitdirectory', '')
     this.folderInput.setAttribute('directory', '')
     this.folderInput.style.display = 'none'

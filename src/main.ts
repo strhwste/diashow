@@ -4,7 +4,7 @@ import { App } from './app'
 const canvas = document.getElementById('stage') as HTMLCanvasElement | null
 
 if (canvas) {
-  const app = new App()
+  new App()
   // App is now initialized and running in the background via RAF.
   // No need for an initial paint call here, as App constructor handles the first frame.
   console.log('[diashow] Stage 2 Core Renderer initialized successfully.')

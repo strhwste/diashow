@@ -30,6 +30,12 @@ export class NoiseTiles {
     return this.tiles.length
   }
 
+  /** Return the tile at the given (clamped) index. */
+  tileAt(index: number): HTMLCanvasElement {
+    const i = ((index % this.tiles.length) + this.tiles.length) % this.tiles.length
+    return this.tiles[i]
+  }
+
   /** Advance to the next tile (cycling) and return it. */
   next(): HTMLCanvasElement {
     const t = this.tiles[this._next]

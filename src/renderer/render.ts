@@ -109,7 +109,7 @@ export class Renderer {
 
     if (slide) {
       if (advance) {
-        this.drawAdvancingSlide(octx, time, advance, sx, sy, sw, sh, settings)
+        this.drawAdvancingSlide(octx, time, advance, sx, sy, sw, sh)
       } else {
         const pose = this.slidePose(time, slide, sx, sy, sw, sh)
         this.drawSlide(octx, slide, pose)
@@ -221,8 +221,7 @@ export class Renderer {
     sx: number,
     sy: number,
     sw: number,
-    sh: number,
-    settings: Settings
+    sh: number
   ): void {
     const p = easeInOutCubic(clamp((time - advance.start) / ADVANCE_DURATION, 0, 1))
     const slideW = sw * 1.04 // a hair wider so edges don't show a sliver
@@ -303,8 +302,8 @@ export class Renderer {
 
   private applyOptical(
     ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
+    _w: number,
+    _h: number,
     sx: number,
     sy: number,
     sw: number,
@@ -389,19 +388,19 @@ export class Renderer {
 
   private drawGrain(
     ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
+    _w: number,
+    _h: number,
     sx: number,
     sy: number,
     sw: number,
     sh: number,
     time: number,
-    settings: Settings // Now explicitly used for TS compiler satisfaction
+    settings: Settings
   ): void {
     // Cycle tiles at GRAIN_PERIOD; pick the tile by time so it's deterministic
     // per frame and animates smoothly frame-to-frame.
-    const idx = Math.floor(time / GRAIN_PERIOD) % this.noise.count
-    const tile = this.noise.tiles[idx] // Access tiles directly
+    const idx = Math.floor(time / GRAIN_PERIOD)
+    const tile = this.noise.tileAt(idx)
     const sizePx = 1 + settings.grainSize * 2 // 1–3 px blocks
 
     ctx.save()

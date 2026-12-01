@@ -17,18 +17,18 @@ export interface Slide {
  */
 export class SlideDeck {
   private slides: Slide[] = []
-  private index = 0
+  private pos = 0
 
   get length(): number {
     return this.slides.length
   }
 
   get index(): number {
-    return this.index
+    return this.pos
   }
 
   get current(): Slide | null {
-    return this.slides.length > 0 ? this.slides[this.index] : null
+    return this.slides.length > 0 ? this.slides[this.pos] : null
   }
 
   /**
@@ -73,7 +73,7 @@ export class SlideDeck {
     // Revoke URLs of the old deck.
     for (const s of this.slides) URL.revokeObjectURL(s.url)
     this.slides = slides
-    this.index = 0
+    this.pos = 0
     return slides.length
   }
 
@@ -121,11 +121,11 @@ export class SlideDeck {
   }
 
   advance(): void {
-    if (this.slides.length > 0) this.index = (this.index + 1) % this.slides.length
+    if (this.slides.length > 0) this.pos = (this.pos + 1) % this.slides.length
   }
 
   prev(): void {
-    if (this.slides.length > 0) this.index = (this.index - 1 + this.slides.length) % this.slides.length
+    if (this.slides.length > 0) this.pos = (this.pos - 1 + this.slides.length) % this.slides.length
   }
 
   /** Ensure the given slide is decoded before it is shown. */
@@ -139,6 +139,6 @@ export class SlideDeck {
       URL.revokeObjectURL(s.url)
     }
     this.slides = []
-    this.index = 0
+    this.pos = 0
   }
 }
