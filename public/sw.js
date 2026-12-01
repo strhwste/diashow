@@ -1,10 +1,15 @@
 // diashow service worker — cache-first app shell.
 // The app is fully client-side; this lets it load fast and work offline.
-const CACHE = 'diashow-v1'
+const CACHE = 'diashow-v2'
 const SHELL = [
   '/diashow/index.html',
   '/diashow/manifest.json',
-  '/diashow/icon.svg'
+  '/diashow/icon.svg',
+  '/diashow/icons/icon-192.png',
+  '/diashow/icons/icon-512.png',
+  '/diashow/icons/icon-512-maskable.png',
+  '/diashow/icons/apple-touch-icon.png',
+  '/diashow/icons/splash.png'
 ]
 
 self.addEventListener('install', (e) => {
