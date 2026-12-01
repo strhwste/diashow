@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest test suite
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Verify build output & PWA assets
+        run: |
+          test -f dist/index.html
+          test -f dist/manifest.json
+          test -f dist/sw.js
+          test -f dist/cast/index.html
+          test -f dist/icons/icon-192.png
+          test -f dist/icons/icon-512.png
+          echo "✓ All expected build & PWA assets verified"
+
+      - name: Verify local LAN server starts cleanly
+        run: |
+          PORT=4199 node server/lan-server.mjs &
+          SERVER_PID=$!
+          sleep 1
+          curl -fsS http://127.0.0.1:4199/diashow/api/lan-info | grep -q '"remote"'
+          curl -fsS http://127.0.0.1:4199/diashow/ | grep -q 'diashow'
+          kill $SERVER_PID
+          echo "✓ Local LAN server smoke test passed"

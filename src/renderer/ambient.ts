@@ -136,7 +136,7 @@ export class Ambient {
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, dust: number, hairs: number): void {
     if (dust <= 0.001 && hairs <= 0.001) return
 
-    // --- Dust motes ---
+    // --- Dust motes (in the projector light beam / on the lens — persistent across slides) ---
     if (dust > 0.001) {
       const visible = Math.round(this.motes.length * clamp(dust, 0, 1))
       ctx.save()
@@ -147,13 +147,11 @@ export class Ambient {
         const size = m.size * (0.5 + m.z) * (Math.min(w, h) / 900 + 0.4)
         const twinkle = 0.55 + 0.45 * Math.sin(time * (0.8 + m.z) + m.phase)
         const a = (0.05 + 0.22 * m.z) * twinkle * dust
-        // Motes catch the warm light.
         ctx.fillStyle = `rgba(255, 235, 200, ${a.toFixed(3)})`
         ctx.beginPath()
         ctx.arc(px, py, size, 0, Math.PI * 2)
         ctx.fill()
       }
-      // Larger drifting specks
       for (const s of this.specks) {
         const fadeIn = clamp(s.life / 1.2, 0, 1)
         const fadeOut = clamp((s.maxLife - s.life) / 1.2, 0, 1)
@@ -172,31 +170,62 @@ export class Ambient {
       ctx.restore()
     }
 
-    // --- Hair strands ---
-    if (hairs > 0.001) {
-      const visible = Math.round(this.hairs.length * clamp(hairs, 0, 1))
-      ctx.save()
-      for (let i = 0; i < visible; i++) {
-        const hr = this.hairs[i]
-        const drift = Math.sin(time * hr.driftSpeed * 8 + hr.driftPhase) * 0.012
-        const sway = Math.cos(time * hr.driftSpeed * 5 + hr.driftPhase * 1.7) * 0.01
-        ctx.strokeStyle = `rgba(20, 14, 8, ${(hr.alpha * hairs).toFixed(3)})`
-        ctx.lineWidth = hr.width * (Math.min(w, h) / 900 + 0.3)
-        ctx.lineCap = 'round'
-        ctx.beginPath()
-        ctx.moveTo(hr.x0 * w, (hr.y0 + drift) * h)
-        ctx.bezierCurveTo(
-          hr.x1 * w,
-          (hr.y1 + drift + sway) * h,
-          hr.x2 * w,
-          (hr.y2 - drift + sway) * h,
-          hr.x3 * w,
-          (hr.y3 - drift) * h
-        )
-        ctx.stroke()
-      }
-      ctx.restore()
+    // Hairs are now drawn per-slide via drawSlideHairs() so each physical slide
+    // carries its own unique lint/fibers!
+    void hairs
+  }
+
+  /**
+   * Draw static lint/hairs stuck physically onto a specific 35mm slide film.
+   * Deterministic per `slideSeed`, so each slide has different hairs (or none)!
+   */
+  drawSlideHairs(
+    ctx: CanvasRenderingContext2D,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    slideSeed: number,
+    hairsAmount: number
+  ): void {
+    if (hairsAmount <= 0.01) return
+    const r = mulberry32((slideSeed ^ 0x9e3779b9) >>> 0)
+    // Between 0 and 3 tiny fibers/hairs stuck near the slide edges, scaled by hairsAmount
+    const maxCount = Math.round(hairsAmount * 3.2)
+    if (maxCount <= 0) return
+
+    ctx.save()
+    for (let i = 0; i < maxCount; i++) {
+      if (r() > 0.72) continue // some slides stay cleaner than others
+      const edge = Math.floor(r() * 4) // 0=top, 1=right, 2=bottom, 3=left
+      const len = (0.04 + r() * 0.11) * Math.min(sw, sh)
+      let x0 = sx + r() * sw
+      let y0 = sy + r() * sh
+      if (edge === 0) y0 = sy + r() * sh * 0.08
+      else if (edge === 1) x0 = sx + sw - r() * sw * 0.08
+      else if (edge === 2) y0 = sy + sh - r() * sh * 0.08
+      else x0 = sx + r() * sw * 0.08
+
+      const ang = r() * Math.PI * 2
+      const x3 = x0 + Math.cos(ang) * len
+      const y3 = y0 + Math.sin(ang) * len
+      const bend = (r() - 0.5) * len * 0.9
+      const nx = -Math.sin(ang)
+      const ny = Math.cos(ang)
+      const x1 = x0 + (x3 - x0) * 0.35 + nx * bend
+      const y1 = y0 + (y3 - y0) * 0.35 + ny * bend
+      const x2 = x0 + (x3 - x0) * 0.7 - nx * bend * 0.5
+      const y2 = y0 + (y3 - y0) * 0.7 - ny * bend * 0.5
+
+      ctx.strokeStyle = `rgba(14, 10, 6, ${(0.22 + r() * 0.28) * hairsAmount})`
+      ctx.lineWidth = 0.7 + r() * 0.9
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(x0, y0)
+      ctx.bezierCurveTo(x1, y1, x2, y2, x3, y3)
+      ctx.stroke()
     }
+    ctx.restore()
   }
 
   /**

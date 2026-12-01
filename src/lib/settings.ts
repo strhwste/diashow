@@ -1,29 +1,30 @@
 // diashow — settings
 //
-// The single source of truth for every user-tunable option. Stage 4 (settings
-// drawer + presets) will bind UI controls to this object and persist it to
-// localStorage; Stage 3 (audio) will consume `volume`/`muted`. Keep the shape
-// stable — later stages depend on it.
+// The single source of truth for every user-tunable option, persisted to
+// localStorage and synced across projector/presenter views.
 
-export type OrderMode = 'filename' | 'shuffle'
+import { projectorRegistry } from '../projectors/registry'
+
+export type OrderMode = 'filename' | 'shuffle' | 'reverse'
 export type FrameStyle = 'bezel' | 'black' | 'none'
 export type AspectMode = '4:3' | '16:9' | 'square'
-export type PresetName = 'valenta' | 'giga' | 'ektalite' | 'generic'
+export type FitMode = 'mask' | 'cover'
+export type FilmEmulsion = 'original' | 'kodachrome' | 'agfachrome' | 'ektachrome'
+export type EndOfTrayMode = 'loop' | 'white-wall'
+export type PresetName = string
 
-/**
- * Full settings shape. Numeric ranges are documented so the Stage 4 UI can
- * build sliders with the right bounds.
- */
+const SETTINGS_STORAGE_KEY = 'diashow.settings.v2'
+
 export interface Settings {
-  /** Projector preset ("box"). Stage 4: presets set defaults for the fields below. */
+  /** Projector model ID from projectorRegistry (e.g. 'valenta', 'ektalite', 'giga', 'paximat', 'generic'). */
   preset: PresetName
-  /** Color temperature of the lamp, Kelvin. 2700–3400 (incandescent). */
+  /** Color temperature of the lamp, Kelvin. 2600–3600 (incandescent). */
   temperature: number
-  /** Overall lamp brightness, 0–1. */
+  /** Overall lamp brightness, 0.3–1.2. */
   brightness: number
   /** Film grain amount, 0–1. */
   grain: number
-  /** Grain size (pixel block scale), 0–1 (mapped to 1–3 px). */
+  /** Grain size (fine 35mm grain scale), 0–1. */
   grainSize: number
   /** Dust mote amount, 0–1. */
   dust: number
@@ -33,6 +34,18 @@ export interface Settings {
   wobble: number
   /** Temporal luminance flicker, 0–1. */
   flicker: number
+  /** Optical lens vignette darkening towards corners, 0–1. */
+  vignette: number
+  /** Vignette corner tightness / spread, 0–1 (0 = tight corners only, 1 = wide lens falloff). */
+  vignetteRadius: number
+  /** Optical lens chromatic aberration (RGB edge fringing), 0–1. */
+  chromaticAberration: number
+  /** Optional 1970s slide film color profile (Kodachrome / Agfachrome / Ektachrome / Original). */
+  emulsion: FilmEmulsion
+  /** Subtle projection screen / Perlwand texture intensity, 0–1 (0 = off for real walls). */
+  screenTexture: number
+  /** Behavior when reaching the end of the magazine: loop or empty bright halogen wall. */
+  endOfTray: EndOfTrayMode
   /** Seconds between slide advances. 2–20. */
   advanceInterval: number
   /** Slide ordering. */
@@ -41,28 +54,89 @@ export interface Settings {
   frameStyle: FrameStyle
   /** Slide aspect ratio. */
   aspect: AspectMode
-  /** Master audio volume, 0–1. (Stage 3) */
+  /** How non-matching aspect ratios are handled: 'mask' (black slide mount tape, no crop) or 'cover' (fill & crop). */
+  fitMode: FitMode
+  /** Master audio volume, 0–1. */
   volume: number
-  /** Mute. (Stage 3) */
+  /** Independent fan & transformer hum volume, 0–1. */
+  fanVolume: number
+  /** Independent slide-advance mechanical clunk/ratchet volume, 0–1. */
+  advanceVolume: number
+  /** Master mute. */
   muted: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  preset: 'generic',
-  temperature: 3000,
-  brightness: 0.85,
-  grain: 0.5,
-  grainSize: 0.4,
-  dust: 0.6,
-  hairs: 0.5,
-  wobble: 0.5,
-  flicker: 0.4,
-  advanceInterval: 5,
+  preset: 'valenta',
+  temperature: 3250,
+  brightness: 0.96,
+  grain: 0.28,
+  grainSize: 0.25,
+  dust: 0.35,
+  hairs: 0.25,
+  wobble: 0.18,
+  flicker: 0.2,
+  vignette: 0.68,
+  vignetteRadius: 0.35,
+  chromaticAberration: 0.52,
+  emulsion: 'kodachrome',
+  screenTexture: 0.25,
+  endOfTray: 'white-wall',
+  advanceInterval: 6,
   order: 'filename',
-  frameStyle: 'bezel',
+  frameStyle: 'black',
   aspect: '4:3',
-  volume: 0.7,
+  fitMode: 'mask',
+  volume: 0.8,
+  fanVolume: 0.55,
+  advanceVolume: 0.85,
   muted: false
+}
+
+/** Apply a projector model's optical defaults onto a Settings object. */
+export function applyProjectorPreset(settings: Settings, presetId: string): Settings {
+  const model = projectorRegistry.get(presetId)
+  return {
+    ...settings,
+    preset: model.id,
+    temperature: model.optical.temperature,
+    brightness: model.optical.brightness,
+    grain: model.optical.grain,
+    grainSize: model.optical.grainSize,
+    dust: model.optical.dust,
+    hairs: model.optical.hairs,
+    wobble: model.optical.wobble,
+    flicker: model.optical.flicker,
+    vignette: model.optical.vignette,
+    chromaticAberration: model.optical.chromaticAberration
+  }
+}
+
+export function loadSettings(): Settings {
+  try {
+    if (typeof localStorage === 'undefined') return { ...DEFAULT_SETTINGS }
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
+    if (!raw) return { ...DEFAULT_SETTINGS }
+    const parsed = JSON.parse(raw) as Partial<Settings>
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      preset: typeof parsed.preset === 'string' && projectorRegistry.has(parsed.preset)
+        ? parsed.preset
+        : DEFAULT_SETTINGS.preset
+    }
+  } catch {
+    return { ...DEFAULT_SETTINGS }
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  try {
+    if (typeof localStorage === 'undefined') return
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 /**
