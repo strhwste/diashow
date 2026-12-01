@@ -3,8 +3,13 @@
 const TILE = 256
 
 export class NoiseTiles {
+  private _next = 0
   private tiles: HTMLCanvasElement[] = []
-  private next = 0
+  private next(): HTMLCanvasElement {
+    const t = this.tiles[this._next]
+    this._next = (this._next + 1) % this.tiles.length
+    return t
+  }
 
   constructor(count = 8) {
     for (let i = 0; i < count; i++) {

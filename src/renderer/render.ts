@@ -62,11 +62,15 @@ export class Renderer {
     advance: AdvanceState | null
   ): void {
     const { ctx, canvas } = this
-    const w = canvas.width
-    const h = canvas.height
+    const w = canvas.width // Read W/H
+    const h = canvas.height // Read W/H
     if (w < 2 || h < 2) return
 
+    // Update ambient simulation (dust/motes move)
     this.ambient.update(dt, time, settings.dust)
+
+    // If paused, only render what's currently on screen, don't update effects based on time drift
+    if (paused && !advance && !slide) return
 
     // --- Compute light level (flicker + advance dip) ---
     let light = settings.brightness
@@ -393,7 +397,7 @@ export class Renderer {
     sw: number,
     sh: number,
     time: number,
-    settings: Settings
+    settings: Settings // Now explicitly used for TS compiler satisfaction
   ): void {
     // Cycle tiles at GRAIN_PERIOD; pick the tile by time so it's deterministic
     // per frame and animates smoothly frame-to-frame.

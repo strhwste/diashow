@@ -31,7 +31,6 @@ export function mulberry32(seed: number): () => number {
 export function smoothNoise1D(seed: number, time: number, period: number): number {
   const phase = (time / period) * Math.PI * 2
   const i = Math.floor(time / period)
-  const f = (time / period) - i
   const a = hash01(seed + i * 37)
   const b = hash01(seed + (i + 1) * 37)
   const t = 0.5 - 0.5 * Math.cos(phase)
@@ -40,5 +39,10 @@ export function smoothNoise1D(seed: number, time: number, period: number): numbe
 
 /** Hash an integer to [0, 1) deterministically. */
 export function hash01(n: number): number {
-// ... (rest of file)
+  let h = (n ^ 0x9e3779b9) | 0
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  h ^= h >>> 16
+  return (h >>> 0) / 4294967296
+}
 
