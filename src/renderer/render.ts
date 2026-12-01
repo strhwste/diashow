@@ -35,7 +35,6 @@ export class Renderer {
   private offscreen: HTMLCanvasElement
   private noise = new NoiseTiles(9)
   private ambient = new Ambient()
-  private lastGrainTime = -1
   private flickerSeed = 77
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -402,7 +401,7 @@ export class Renderer {
     // Cycle tiles at GRAIN_PERIOD; pick the tile by time so it's deterministic
     // per frame and animates smoothly frame-to-frame.
     const idx = Math.floor(time / GRAIN_PERIOD) % this.noise.count
-    const tile = this.noise.tiles[idx]
+    const tile = this.noise.tiles[idx] // Access tiles directly
     const sizePx = 1 + settings.grainSize * 2 // 1–3 px blocks
 
     ctx.save()
