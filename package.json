@@ -8,10 +8,19 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "cap:sync": "npx cap sync",
+    "cap:android": "npx cap open android",
+    "cap:ios": "npx cap open ios"
   },
   "devDependencies": {
     "typescript": "^5.4.5",
     "vite": "^5.4.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0"
   }
 }

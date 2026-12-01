@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">diashow</string>
+    <string name="title_activity_main">diashow</string>
+    <string name="package_name">app.diashow.web</string>
+    <string name="custom_url_scheme">app.diashow.web</string>
+</resources>
