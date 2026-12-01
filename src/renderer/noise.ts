@@ -37,8 +37,8 @@ export class NoiseTiles {
 
   /** Advance to the next tile (cycling) and return it. */
   next(): HTMLCanvasElement {
-    const t = this.tiles[this.next]
-    this.next = (this.next + 1) % this.tiles.length
+    const t = this.tiles[this._next]
+    this._next = (this._next + 1) % this.tiles.length
     return t
   }
 }
