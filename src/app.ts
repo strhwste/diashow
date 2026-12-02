@@ -132,6 +132,9 @@ export class App {
     const baseUrl = `${location.origin}${import.meta.env.BASE_URL || '/diashow/'}`
     this.connectModal = new ConnectModal({
       getLanInfo: () => this.lanInfo,
+      getP2PStatus: () => this.sync.getP2PStatus(),
+      startP2PHost: () => this.sync.startP2PHost(),
+      onP2PStatus: (fn) => this.sync.onP2PStatus(fn),
       openAirPlay: () => this.cast.openAirPlay(),
       airPlaySupported: this.cast.airPlaySupported,
       startWebRtcCast: () => this.cast.startWebRtcCast(),

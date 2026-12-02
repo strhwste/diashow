@@ -1,12 +1,15 @@
 // diashow — Modals for Local Projects (IndexedDB) and Phone Remote / TV Connect (QR + Cast).
 
 import { renderQrSvg } from '../lib/qr'
-import type { LanInfo } from '../lib/sync'
+import type { LanInfo, P2PStatus } from '../lib/sync'
 import { listProjects, deleteProject } from '../lib/projects'
 import type { ProjectSummary } from '../lib/projects'
 
 export interface ConnectModalCallbacks {
   getLanInfo: () => LanInfo | null
+  getP2PStatus: () => P2PStatus
+  startP2PHost: () => Promise<string>
+  onP2PStatus: (fn: (status: P2PStatus) => void) => () => void
   openAirPlay: () => boolean
   airPlaySupported: boolean
   startWebRtcCast: () => string
@@ -16,6 +19,8 @@ export interface ConnectModalCallbacks {
 
 export class ConnectModal {
   readonly el: HTMLElement
+  private currentTvFocus = false
+  private currentCastCode?: string
 
   constructor(private cb: ConnectModalCallbacks) {
     this.el = document.createElement('div')
@@ -24,16 +29,29 @@ export class ConnectModal {
       if (e.target === this.el) this.close()
     })
     document.body.appendChild(this.el)
+
+    this.cb.onP2PStatus(() => {
+      if (this.el.classList.contains('open')) {
+        this.render(this.currentCastCode, this.currentTvFocus)
+      }
+    })
   }
 
   open(): void {
-    this.render()
+    this.currentTvFocus = false
+    this.currentCastCode = undefined
+    if (!this.cb.getLanInfo()) {
+      void this.cb.startP2PHost()
+    }
+    this.render(undefined, false)
     this.el.classList.add('open')
   }
 
   /** One-button Cast to TV view: starts WebRTC stream immediately with auto-join TV QR/link. */
   openTvCast(): void {
     const code = this.cb.startWebRtcCast()
+    this.currentTvFocus = true
+    this.currentCastCode = code
     this.render(code, true)
     this.el.classList.add('open')
   }
@@ -43,10 +61,28 @@ export class ConnectModal {
   }
 
   private render(castCode?: string, tvFocus = false): void {
+    this.currentTvFocus = tvFocus
+    this.currentCastCode = castCode
     const lan = this.cb.getLanInfo()
+    const p2p = this.cb.getP2PStatus()
     const baseUrl = `${location.origin}${import.meta.env.BASE_URL || '/diashow/'}`
-    const remoteUrl = lan?.urls.remote ?? `${baseUrl}?mode=remote`
+    const remoteUrl = lan?.urls.remote
+      ? lan.urls.remote
+      : p2p.roomId
+        ? `${baseUrl}?mode=remote&room=${p2p.roomId}`
+        : `${baseUrl}?mode=remote`
     const shortTvUrl = lan ? `http://${lan.lanIp}:${lan.port}/tv` : `${location.origin}/tv`
+
+    const statusOnline = Boolean(lan) || p2p.state === 'ready' || p2p.state === 'connected'
+    const statusText = lan
+      ? `LOCAL LAN ACTIVE (${lan.lanIp}:${lan.port}) — SAME WI-FI ONLY, ZERO CLOUD`
+      : p2p.state === 'connected'
+        ? `DIRECT WI-FI P2P · ${p2p.peerCount} PHONE${p2p.peerCount === 1 ? '' : 'S'} CONNECTED (ROOM ${p2p.roomId})`
+        : p2p.state === 'ready'
+          ? `DIRECT WI-FI P2P READY (ROOM ${p2p.roomId}) — CLICKS &amp; PHOTOS STAY LOCAL ON WI-FI`
+          : p2p.state === 'error'
+            ? `P2P LINK UNAVAILABLE — RUN <code>npm run start</code> FOR OFFLINE WI-FI`
+            : `OPENING DIRECT WI-FI P2P LINK…`
 
     let qrHtml = ''
     if (!tvFocus) {
@@ -68,13 +104,9 @@ export class ConnectModal {
         </div>
 
         <div class="modal-body">
-          <div class="lan-status ${lan ? 'online' : 'offline'}">
+          <div class="lan-status ${statusOnline ? 'online' : 'offline'}">
             <span class="led"></span>
-            ${
-              lan
-                ? `LOCAL LAN ACTIVE (${lan.lanIp}:${lan.port}) — SAME WI-FI ONLY, ZERO CLOUD`
-                : `STATIC MODE — RUN <code>npm run start</code> FOR LOCAL WI-FI TV &amp; PHONES`
-            }
+            ${statusText}
           </div>
 
           ${

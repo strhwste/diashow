@@ -26,7 +26,9 @@ export function mountRemoteView(root: HTMLElement): void {
     slides: []
   }
   let lanConnected = false
+  let p2pConnected = false
   let guestDrawerOpen = false
+  const p2pRoom = new URLSearchParams(location.search).get('room')?.trim().toUpperCase() || ''
 
   const vibrate = (ms = 22) => {
     try {
@@ -112,7 +114,9 @@ export function mountRemoteView(root: HTMLElement): void {
     const baseUrl = `${location.origin}${import.meta.env.BASE_URL || '/diashow/'}`
     const guestUrl = lanInfo
       ? `http://${lanInfo.lanIp}:${lanInfo.port}${lanInfo.basePath}/?mode=guest`
-      : `${baseUrl}?mode=guest`
+      : p2pRoom
+        ? `${baseUrl}?mode=guest&room=${p2pRoom}`
+        : `${baseUrl}?mode=guest`
     try {
       guestQrFrame.innerHTML = renderQrSvg(guestUrl, 168)
     } catch {
@@ -126,8 +130,9 @@ export function mountRemoteView(root: HTMLElement): void {
     flagLamp.classList.toggle('lit', state.lampOn !== false)
     btnPause.classList.toggle('latched', !state.paused)
     btnLamp.classList.toggle('latched-dim', state.lampOn === false)
-    remoteConn.textContent = lanConnected ? 'LAN' : 'LOC'
-    remoteConn.classList.toggle('online', lanConnected)
+    const connected = lanConnected || p2pConnected
+    remoteConn.textContent = lanConnected ? 'LAN' : p2pConnected ? 'P2P' : p2pRoom ? 'SYNC' : 'LOC'
+    remoteConn.classList.toggle('online', connected)
   }
 
   root.querySelector('#btnNext')!.addEventListener('click', () => {
@@ -184,12 +189,23 @@ export function mountRemoteView(root: HTMLElement): void {
     }
   })
 
+  sync.onP2PStatus((st) => {
+    p2pConnected = st.state === 'connected'
+    updateUi()
+  })
+
   void sync.connectLan().then((info) => {
     lanInfo = info
     lanConnected = Boolean(info)
     updateUi()
     if (guestDrawerOpen) renderGuestQr()
-    sync.sendCommand({ action: 'request-state' })
+    if (lanConnected) {
+      sync.sendCommand({ action: 'request-state' })
+    } else if (p2pRoom) {
+      void sync.connectP2PClient(p2pRoom)
+    } else {
+      sync.sendCommand({ action: 'request-state' })
+    }
   })
 
   updateUi()
@@ -199,6 +215,8 @@ export function mountRemoteView(root: HTMLElement): void {
 export function mountGuestView(root: HTMLElement): void {
   const sync = new LocalSyncBus()
   let lanConnected = false
+  let p2pConnected = false
+  const p2pRoom = new URLSearchParams(location.search).get('room')?.trim().toUpperCase() || ''
   let guestName = localStorage.getItem('diashow.guestName') || ''
 
   const vibrate = (ms = 24) => {
@@ -294,10 +312,27 @@ export function mountGuestView(root: HTMLElement): void {
     }
   })
 
+  const updateGuestConn = () => {
+    const online = lanConnected || p2pConnected
+    led.classList.toggle('active', online)
+    conn.textContent = lanConnected ? 'LAN' : p2pConnected ? 'P2P' : p2pRoom ? 'SYNC' : 'LOC'
+    conn.classList.toggle('online', online)
+  }
+
+  sync.onP2PStatus((st) => {
+    p2pConnected = st.state === 'connected'
+    updateGuestConn()
+  })
+
   void sync.connectLan().then((info) => {
     lanConnected = Boolean(info)
-    led.classList.toggle('active', lanConnected)
-    conn.textContent = lanConnected ? 'LAN' : 'LOC'
-    sync.sendCommand({ action: 'request-state' })
+    updateGuestConn()
+    if (lanConnected) {
+      sync.sendCommand({ action: 'request-state' })
+    } else if (p2pRoom) {
+      void sync.connectP2PClient(p2pRoom)
+    } else {
+      sync.sendCommand({ action: 'request-state' })
+    }
   })
 }

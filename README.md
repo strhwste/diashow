@@ -111,9 +111,11 @@
 
 ---
 
-## Home Wi-Fi Mode (Phone Clicker, Guest Queue & Smart TV `/tv`)
+## Offline Home Wi-Fi Mode (Optional — No Internet Needed)
 
-The live website works right away on any laptop or connected TV. If you also want to **control slides from your phone**, let **guests upload photos over Wi-Fi**, or open the short **`/tv`** address on a Smart TV, run `diashow` locally on your computer:
+The live website at **[strhwste.github.io/diashow](https://strhwste.github.io/diashow/)** already includes the **Phone Clicker** and **Guest Photo Drop-Box** via direct peer-to-peer Wi-Fi (WebRTC) — your clicks and photos go straight from phone to laptop over your home Wi-Fi without touching any cloud storage.
+
+If you want **100% offline operation** (no internet at all) or the short **`/tv` Smart TV shortcut**, you can also run `diashow` locally on your computer:
 
 ```bash
 npm install
