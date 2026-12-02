@@ -254,14 +254,19 @@ export async function openLinkedFolderProject(
 ): Promise<{ files: File[]; manifest: TrayManifest | null } | null> {
   if (!project.dirHandle) return null
   const permHandle = project.dirHandle as PermissionHandle
-  const perm = (await permHandle.queryPermission?.({ mode: 'read' })) ?? 'granted'
-  if (perm !== 'granted') {
-    const req = await permHandle.requestPermission?.({ mode: 'read' })
-    if (req !== 'granted') return null
+  try {
+    const perm = (await permHandle.queryPermission?.({ mode: 'read' })) ?? 'granted'
+    if (perm !== 'granted') {
+      const req = await permHandle.requestPermission?.({ mode: 'read' })
+      if (req !== 'granted') return null
+    }
+    const files = await readImageFilesFromDir(project.dirHandle)
+    const manifest = (await readFolderManifest(project.dirHandle)) ?? project.manifest ?? null
+    return { files, manifest }
+  } catch {
+    // Chrome/Edge require a direct user click to call requestPermission() after a page reload.
+    return null
   }
-  const files = await readImageFilesFromDir(project.dirHandle)
-  const manifest = (await readFolderManifest(project.dirHandle)) ?? project.manifest ?? null
-  return { files, manifest }
 }
 
 export async function listProjects(): Promise<ProjectSummary[]> {

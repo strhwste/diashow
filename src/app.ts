@@ -545,7 +545,10 @@ export class App {
     }
     if (proj.kind === 'folder-handle' && proj.dirHandle) {
       const opened = await openLinkedFolderProject(proj)
-      if (!opened) return
+      if (!opened) {
+        this.showFolderUnlockPrompt(proj)
+        return
+      }
       this.activeLinkedProject = proj
       await this.loadFilesWithManifest(opened.files, opened.manifest)
       return
@@ -566,6 +569,40 @@ export class App {
     this.showToast(`TRAY LOADED: "${proj.name}" (${proj.slides.length} SLIDES)`)
     this.updateHud()
     this.publishSyncState()
+  }
+
+  /** When a linked folder is opened via URL/reload, Chrome needs 1 user click to re-confirm read permission. */
+  private showFolderUnlockPrompt(proj: LocalProject): void {
+    const existing = document.getElementById('folderUnlockOverlay')
+    existing?.remove()
+    const overlay = document.createElement('div')
+    overlay.id = 'folderUnlockOverlay'
+    overlay.style.cssText =
+      'position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(12,11,9,0.92);backdrop-filter:blur(6px);padding:24px;'
+    overlay.innerHTML = `
+      <div style="max-width:440px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;">
+        <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:0.18em;color:#ffa638;">LOCAL DIA-MAGAZIN READY</div>
+        <div style="font-size:24px;font-weight:700;color:#f0e8d8;">${proj.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>
+        <p style="margin:0;font-size:14px;line-height:1.55;color:#a89f90;">Click once to unlock your local photo folder &amp; power on the projector lamp.</p>
+        <div style="display:flex;gap:10px;margin-top:6px;">
+          <button class="btn-primary" id="btnUnlockFolder" style="padding:12px 22px;font-weight:700;">▶ Power On &amp; Unlock Tray</button>
+          <button class="btn-ghost" id="btnUnlockBack">Start Screen</button>
+        </div>
+      </div>
+    `
+    document.body.appendChild(overlay)
+    overlay.querySelector('#btnUnlockFolder')?.addEventListener('click', async () => {
+      this.audio.ensureStarted(this.settings)
+      const opened = await openLinkedFolderProject(proj)
+      if (!opened) return
+      overlay.remove()
+      this.activeLinkedProject = proj
+      await this.loadFilesWithManifest(opened.files, opened.manifest)
+    })
+    overlay.querySelector('#btnUnlockBack')?.addEventListener('click', () => {
+      overlay.remove()
+      void this.startDesk.open()
+    })
   }
 
   private async handleRemoteSlideAdded(payload: {

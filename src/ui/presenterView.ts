@@ -379,9 +379,17 @@ export function mountPresenterView(root: HTMLElement): void {
                   </div>`
                 : slides.length === 0
                   ? `<div class="lt-empty">
-                      <div class="lt-empty-title">No photos found in this tray.</div>
-                      <p class="lt-empty-sub">If this is a linked folder, click below to grant read access again.</p>
-                      <button class="btn-primary" id="ltReloadTray">Re-open Folder</button>
+                      <div class="lt-empty-title">${
+                        saveStatus === 'FOLDER PERMISSION NEEDED'
+                          ? `Unlock «${escapeHtml(activeProject.name)}»`
+                          : 'No photos found in this tray.'
+                      }</div>
+                      <p class="lt-empty-sub">${
+                        saveStatus === 'FOLDER PERMISSION NEEDED'
+                          ? 'Your tray, order, notes &amp; settings are saved! After a page reload, your browser just asks for one click to confirm read access to your local photo folder.'
+                          : 'If this is a linked folder, click below to grant read access again.'
+                      }</p>
+                      <button class="btn-primary" id="ltReloadTray">▶ Unlock Folder «${escapeHtml(activeProject.name)}»</button>
                     </div>`
                   : `<div class="lt-grid">
                       ${slides
