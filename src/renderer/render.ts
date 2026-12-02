@@ -436,7 +436,7 @@ export class Renderer {
       const img = slide.image
       const iw = img.naturalWidth
       const ih = img.naturalHeight
-      const isMaskMode = (settings.fitMode ?? 'mask') === 'mask'
+      const isMaskMode = (slide.fitMode ?? settings.fitMode ?? 'mask') === 'mask'
       const scaleBase = isMaskMode
         ? Math.min(pose.w / iw, pose.h / ih) * pose.zoom
         : Math.max(pose.w / iw, pose.h / ih) * pose.zoom

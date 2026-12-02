@@ -459,16 +459,20 @@ export class App {
   private async linkAndOpenFolder(): Promise<void> {
     const res = await linkFolderProject(this.settings)
     if (!res) return
-    this.activeLinkedProject = res.project
-    this.audio.ensureStarted(this.settings)
-    if (res.manifest?.preset) {
-      this.applySettings(applyProjectorPreset(this.settings, res.manifest.preset), true)
-    }
-    await this.loadFilesWithManifest(res.files, res.manifest)
-    this.startDesk.close()
+    const baseUrl = `${location.origin}${import.meta.env.BASE_URL || '/diashow/'}`
+    location.href = `${baseUrl}?mode=presenter&project=${encodeURIComponent(res.project.id)}`
   }
 
   private async loadFilesWithManifest(files: File[], manifest: TrayManifest | null): Promise<void> {
+    if (manifest?.settings) {
+      const base = manifest.preset
+        ? applyProjectorPreset(this.settings, manifest.preset)
+        : this.settings
+      this.applySettings({ ...base, ...manifest.settings }, true)
+    } else if (manifest?.preset) {
+      this.applySettings(applyProjectorPreset(this.settings, manifest.preset), true)
+    }
+
     this.excludedNames = new Set(manifest?.excluded ?? [])
     let ordered = files.filter((f) => !this.excludedNames.has(f.name))
     if (manifest?.order && manifest.order.length > 0) {
@@ -485,6 +489,7 @@ export class App {
       for (const s of this.deck.all) {
         if (manifest.notes?.[s.name]) s.note = manifest.notes[s.name]
         if (manifest.orientations?.[s.name]) s.orientation = manifest.orientations[s.name]
+        if (manifest.fitModes?.[s.name]) s.fitMode = manifest.fitModes[s.name]
       }
     }
     this.eggs.testCard = false
@@ -504,9 +509,11 @@ export class App {
     if (!proj || proj.kind !== 'folder-handle') return
     const notes: Record<string, string> = {}
     const orientations: Record<string, 'normal' | 'upside-down' | 'mirrored'> = {}
+    const fitModes: Record<string, 'mask' | 'cover'> = {}
     for (const s of this.deck.all) {
       if (s.note) notes[s.name] = s.note
       if (s.orientation && s.orientation !== 'normal') orientations[s.name] = s.orientation
+      if (s.fitMode) fitModes[s.name] = s.fitMode
     }
     const manifest: TrayManifest = {
       version: 1,
@@ -516,6 +523,8 @@ export class App {
       excluded: Array.from(this.excludedNames),
       notes,
       orientations,
+      fitModes,
+      settings: { ...this.settings },
       updatedAt: Date.now()
     }
     proj.manifest = manifest
@@ -543,6 +552,10 @@ export class App {
     }
     this.activeLinkedProject = null
     await this.deck.loadBlobs(proj.slides)
+    for (const s of this.deck.all) {
+      const savedFit = proj.manifest?.fitModes?.[s.name] ?? proj.slides.find((x) => x.name === s.name)?.fitMode
+      if (savedFit) s.fitMode = savedFit
+    }
     this.eggs.testCard = false
     this.eggs.jammed = false
     this.eggs.endOfTrayWall = false

@@ -8,7 +8,7 @@
 //   2. `embedded` (Safari/Firefox or small explicit trays): stores slide blobs in IndexedDB
 //      only when the user explicitly clicks "Save copy in browser".
 
-import type { Settings } from './settings'
+import type { FitMode, Settings } from './settings'
 
 export interface StoredSlide {
   id: string
@@ -16,6 +16,7 @@ export interface StoredSlide {
   blob: Blob
   addedBy?: string
   note?: string
+  fitMode?: FitMode
 }
 
 export interface TrayManifest {
@@ -26,6 +27,10 @@ export interface TrayManifest {
   excluded?: string[]
   notes: Record<string, string>
   orientations: Record<string, 'normal' | 'upside-down' | 'mirrored'>
+  /** Optional per-slide fit/crop overrides ('mask' = black tape, 'cover' = fill & crop). */
+  fitModes?: Record<string, FitMode>
+  /** Optional full projector & optics settings saved for this tray. */
+  settings?: Partial<Settings>
   updatedAt: number
 }
 
@@ -146,6 +151,8 @@ export async function readFolderManifest(dirHandle: FileSystemDirectoryHandle): 
         excluded: Array.isArray(raw.excluded) ? raw.excluded.map(String) : [],
         notes: raw.notes && typeof raw.notes === 'object' ? raw.notes : {},
         orientations: raw.orientations && typeof raw.orientations === 'object' ? raw.orientations : {},
+        fitModes: raw.fitModes && typeof raw.fitModes === 'object' ? raw.fitModes : {},
+        settings: raw.settings && typeof raw.settings === 'object' ? raw.settings : undefined,
         updatedAt: Number(raw.updatedAt) || Date.now()
       }
     }

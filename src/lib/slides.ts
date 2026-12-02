@@ -1,6 +1,6 @@
 // diashow — slide collection: loading, ordering, queue management, navigation.
 
-import type { OrderMode } from './settings'
+import type { FitMode, OrderMode } from './settings'
 
 export type SlideOrientation = 'normal' | 'upside-down' | 'mirrored'
 
@@ -14,6 +14,8 @@ export interface Slide {
   note?: string
   /** Slide orientation gag (normal, upside-down 180°, or mirror-flipped). */
   orientation?: SlideOrientation
+  /** Optional per-slide fit/crop override ('mask' = black tape, 'cover' = fill & crop). */
+  fitMode?: FitMode
   image: HTMLImageElement
   /** Optional raw Blob for persisting in IndexedDB projects. */
   blob?: Blob

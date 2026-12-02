@@ -11,7 +11,8 @@
 import { LocalSyncBus } from '../lib/sync'
 import type { SyncState } from '../lib/sync'
 import { projectorRegistry } from '../projectors/registry'
-import { loadSettings } from '../lib/settings'
+import { loadSettings, applyProjectorPreset, saveSettings } from '../lib/settings'
+import type { AspectMode, EndOfTrayMode, FilmEmulsion, FitMode, Settings } from '../lib/settings'
 import {
   listProjects,
   getProject,
@@ -29,6 +30,8 @@ interface TableSlide {
   url: string
   note: string
   excluded: boolean
+  /** undefined = inherit tray default, 'mask' = black tape (no crop), 'cover' = fill & crop */
+  fitMode?: FitMode
 }
 
 export function mountPresenterView(root: HTMLElement): void {
@@ -37,10 +40,12 @@ export function mountPresenterView(root: HTMLElement): void {
 
   let projects: ProjectSummary[] = []
   let activeProject: LocalProject | null = null
+  let traySettings: Settings = loadSettings()
   let slides: TableSlide[] = []
   let objectUrls: string[] = []
   let saveStatus = ''
   let loading = false
+  let settingsOpen = false
   let liveState: SyncState | null = null
 
   const clearObjectUrls = () => {
@@ -52,17 +57,21 @@ export function mountPresenterView(root: HTMLElement): void {
     const order = slides.map((s) => s.name)
     const excluded = slides.filter((s) => s.excluded).map((s) => s.name)
     const notes: Record<string, string> = {}
+    const fitModes: Record<string, FitMode> = {}
     for (const s of slides) {
       if (s.note.trim()) notes[s.name] = s.note.trim()
+      if (s.fitMode) fitModes[s.name] = s.fitMode
     }
     return {
       version: 1,
       name: activeProject?.name || 'Untitled Tray',
-      preset: activeProject?.settings?.preset || loadSettings().preset,
+      preset: traySettings.preset,
       order,
       excluded,
       notes,
       orientations: activeProject?.manifest?.orientations ?? {},
+      fitModes,
+      settings: { ...traySettings },
       updatedAt: Date.now()
     }
   }
@@ -74,6 +83,7 @@ export function mountPresenterView(root: HTMLElement): void {
 
     const manifest = buildManifest()
     activeProject.manifest = manifest
+    activeProject.settings = { ...traySettings }
     activeProject.updatedAt = manifest.updatedAt
     activeProject.slideCount = slides.filter((s) => !s.excluded).length
 
@@ -83,11 +93,12 @@ export function mountPresenterView(root: HTMLElement): void {
         .filter((s) => !s.excluded)
         .map((s) => {
           const orig = byName.get(s.name)
-          return orig ? { ...orig, note: s.note || undefined } : null
+          return orig ? { ...orig, note: s.note || undefined, fitMode: s.fitMode } : null
         })
         .filter((x): x is NonNullable<typeof x> => Boolean(x))
     }
 
+    saveSettings(traySettings)
     await saveProject(activeProject)
 
     let wroteDisk = false
@@ -122,6 +133,14 @@ export function mountPresenterView(root: HTMLElement): void {
 
     activeProject = proj
     const manifest = proj.manifest
+    traySettings = {
+      ...loadSettings(),
+      ...(proj.settings ?? {}),
+      ...(manifest?.settings ?? {})
+    }
+    if (manifest?.preset && !manifest.settings?.preset) {
+      traySettings.preset = manifest.preset
+    }
 
     if (proj.kind === 'folder-handle' && proj.dirHandle) {
       const opened = await openLinkedFolderProject(proj)
@@ -133,9 +152,17 @@ export function mountPresenterView(root: HTMLElement): void {
         return
       }
       const m = opened.manifest ?? manifest
-      if (m) activeProject.manifest = m
+      if (m) {
+        activeProject.manifest = m
+        if (m.settings) {
+          traySettings = { ...traySettings, ...m.settings }
+        } else if (m.preset) {
+          traySettings = { ...traySettings, preset: m.preset }
+        }
+      }
       const excludedSet = new Set(m?.excluded ?? [])
       const notesMap = m?.notes ?? {}
+      const fitMap = m?.fitModes ?? {}
       const orderMap = new Map((m?.order ?? []).map((name, i) => [name, i]))
 
       const sortedFiles = [...opened.files].sort((a, b) => {
@@ -152,11 +179,13 @@ export function mountPresenterView(root: HTMLElement): void {
           name: f.name,
           url,
           note: notesMap[f.name] ?? '',
-          excluded: excludedSet.has(f.name)
+          excluded: excludedSet.has(f.name),
+          fitMode: fitMap[f.name]
         }
       })
     } else {
       const notesMap = manifest?.notes ?? {}
+      const fitMap = manifest?.fitModes ?? {}
       const excludedSet = new Set(manifest?.excluded ?? [])
       slides = (proj.slides ?? []).map((s) => {
         const url = URL.createObjectURL(s.blob)
@@ -165,7 +194,8 @@ export function mountPresenterView(root: HTMLElement): void {
           name: s.name,
           url,
           note: s.note ?? notesMap[s.name] ?? '',
-          excluded: excludedSet.has(s.name)
+          excluded: excludedSet.has(s.name),
+          fitMode: s.fitMode ?? fitMap[s.name]
         }
       })
     }
@@ -183,7 +213,7 @@ export function mountPresenterView(root: HTMLElement): void {
     const models = projectorRegistry.list()
     const includedCount = slides.filter((s) => !s.excluded).length
     const hiddenCount = slides.length - includedCount
-    const currentPreset = activeProject?.settings?.preset ?? loadSettings().preset
+    const globalFit = traySettings.fitMode ?? 'mask'
 
     root.innerHTML = `
       <div class="lt-shell">
@@ -211,10 +241,11 @@ export function mountPresenterView(root: HTMLElement): void {
                     ${models
                       .map(
                         (m) =>
-                          `<option value="${m.id}" ${m.id === currentPreset ? 'selected' : ''}>${escapeHtml(m.name)}</option>`
+                          `<option value="${m.id}" ${m.id === traySettings.preset ? 'selected' : ''}>${escapeHtml(m.name)}</option>`
                       )
                       .join('')}
                   </select>
+                  <button class="btn-ghost ${settingsOpen ? 'lt-active-btn' : ''}" id="ltToggleSettings" title="Configure projector optics, global crop & playback for this tray">⚙ OPTICS &amp; CROP</button>
                   <button class="btn-ghost" id="ltOpenSecondScreen" title="Open projection in a separate window for a 2nd monitor or TV">2ND SCREEN</button>
                   <button class="btn-primary lt-start-btn" id="ltStartShow">▶ START PROJECTION</button>`
                 : supportsFolderLinking()
@@ -223,6 +254,77 @@ export function mountPresenterView(root: HTMLElement): void {
             }
           </div>
         </header>
+
+        ${
+          activeProject && settingsOpen
+            ? `<section class="lt-settings-panel">
+                <div class="lt-settings-grid">
+                  <div class="lt-set-group">
+                    <label>DEFAULT FIT / CROP (ALL SLIDES)</label>
+                    <div class="lt-seg">
+                      <button data-set-fit="mask" class="${globalFit === 'mask' ? 'active' : ''}">Black Mask (No Crop)</button>
+                      <button data-set-fit="cover" class="${globalFit === 'cover' ? 'active' : ''}">Fill &amp; Crop</button>
+                    </div>
+                  </div>
+
+                  <div class="lt-set-group">
+                    <label>1970S FILM EMULSION</label>
+                    <div class="lt-seg">
+                      ${(['original', 'kodachrome', 'agfachrome', 'ektachrome'] as FilmEmulsion[])
+                        .map(
+                          (em) =>
+                            `<button data-set-emulsion="${em}" class="${traySettings.emulsion === em ? 'active' : ''}">${em === 'original' ? 'Original' : em[0].toUpperCase() + em.slice(1)}</button>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+
+                  <div class="lt-set-group">
+                    <label>PROJECTION ASPECT</label>
+                    <div class="lt-seg">
+                      ${(['4:3', '16:9', 'square'] as AspectMode[])
+                        .map(
+                          (as) =>
+                            `<button data-set-aspect="${as}" class="${traySettings.aspect === as ? 'active' : ''}">${as === 'square' ? '6×6' : as}</button>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+
+                  <div class="lt-set-group">
+                    <label>END OF TRAY</label>
+                    <div class="lt-seg">
+                      <button data-set-end="loop" class="${traySettings.endOfTray === 'loop' ? 'active' : ''}">Loop</button>
+                      <button data-set-end="white-wall" class="${traySettings.endOfTray === 'white-wall' ? 'active' : ''}">White Wall</button>
+                    </div>
+                  </div>
+
+                  <div class="lt-set-group">
+                    <label>AUTO-ADVANCE <span class="nixie" id="ltValInterval">${traySettings.advanceInterval}s</span></label>
+                    <input type="range" id="ltInterval" min="2" max="20" step="1" value="${traySettings.advanceInterval}" />
+                  </div>
+
+                  <div class="lt-set-group">
+                    <label>LENS VIGNETTE <span class="nixie" id="ltValVig">${Math.round(traySettings.vignette * 100)}%</span></label>
+                    <input type="range" id="ltVignette" min="0" max="1" step="0.02" value="${traySettings.vignette}" />
+                  </div>
+
+                  <div class="lt-set-group">
+                    <label>35MM FILM GRAIN <span class="nixie" id="ltValGrain">${Math.round(traySettings.grain * 100)}%</span></label>
+                    <input type="range" id="ltGrain" min="0" max="1" step="0.02" value="${traySettings.grain}" />
+                  </div>
+
+                  <div class="lt-set-group">
+                    <label>CHROMATIC FRINGE <span class="nixie" id="ltValCa">${Math.round(traySettings.chromaticAberration * 100)}%</span></label>
+                    <input type="range" id="ltCa" min="0" max="1" step="0.02" value="${traySettings.chromaticAberration}" />
+                  </div>
+                </div>
+                <div class="lt-settings-foot">
+                  Saved directly into <code>diashow.json</code> inside your folder — per-slide <strong>MASK / CROP</strong> buttons below override the default for individual photos.
+                </div>
+              </section>`
+            : ''
+        }
 
         <div class="lt-subbar">
           <div class="lt-tray-pills">
@@ -265,7 +367,7 @@ export function mountPresenterView(root: HTMLElement): void {
               : !activeProject
                 ? `<div class="lt-empty">
                     <div class="lt-empty-title">Your 5000K Light Table is ready.</div>
-                    <p class="lt-empty-sub">Pick a saved Dia-Magazin above or link a local photo folder to sort slides, hide blurry shots, and write handwritten mount notes before starting the show.</p>
+                    <p class="lt-empty-sub">Pick a saved Dia-Magazin above or link a local photo folder to sort slides, set per-slide crop/masking, hide blurry shots, and write handwritten mount notes before starting the show.</p>
                     <div class="lt-empty-actions">
                       ${
                         supportsFolderLinking()
@@ -287,13 +389,15 @@ export function mountPresenterView(root: HTMLElement): void {
                           const activeIndex = slides
                             .slice(0, i + 1)
                             .filter((x) => !x.excluded).length
+                          const effectiveFit = sl.fitMode ?? globalFit
+                          const fitLabel = sl.fitMode === 'mask' ? 'MASK' : sl.fitMode === 'cover' ? 'CROP' : 'AUTO'
                           return `
                             <article class="lt-mount ${sl.excluded ? 'excluded' : ''}">
                               <div class="lt-mount-top">
                                 <span class="lt-mount-stripe"></span>
                                 <span class="lt-mount-num">${sl.excluded ? 'HIDDEN' : String(activeIndex).padStart(2, '0')}</span>
                               </div>
-                              <div class="lt-mount-window">
+                              <div class="lt-mount-window ${effectiveFit === 'mask' ? 'fit-mask' : 'fit-cover'}">
                                 <img src="${sl.url}" alt="${escapeHtml(sl.name)}" loading="lazy" />
                                 ${sl.excluded ? `<div class="lt-excluded-stamp">EXCLUDED</div>` : ''}
                               </div>
@@ -303,6 +407,7 @@ export function mountPresenterView(root: HTMLElement): void {
                               <div class="lt-mount-actions">
                                 <button data-move-left="${i}" title="Move left" ${i === 0 ? 'disabled' : ''}>◄</button>
                                 <button data-move-right="${i}" title="Move right" ${i === slides.length - 1 ? 'disabled' : ''}>►</button>
+                                <button class="lt-fit-btn ${sl.fitMode ? 'overridden' : ''}" data-cycle-fit="${i}" title="Cycle slide fit: AUTO (tray default) → MASK (black tape) → CROP (fill frame)">${fitLabel}</button>
                                 <button class="lt-toggle-hide ${sl.excluded ? 'is-hidden' : ''}" data-toggle-exclude="${i}" title="${sl.excluded ? 'Include in show' : 'Hide from show'}">
                                   ${sl.excluded ? 'SHOW' : 'HIDE'}
                                 </button>
@@ -336,7 +441,7 @@ export function mountPresenterView(root: HTMLElement): void {
   }
 
   const handleLinkFolder = async () => {
-    const res = await linkFolderProject(loadSettings())
+    const res = await linkFolderProject(traySettings)
     if (!res) return
     projects = await listProjects()
     await loadTrayById(res.project.id)
@@ -348,6 +453,11 @@ export function mountPresenterView(root: HTMLElement): void {
     root.querySelector('#ltEmptyLink')?.addEventListener('click', () => void handleLinkFolder())
     root.querySelector('#ltReloadTray')?.addEventListener('click', () => {
       if (activeProject) void loadTrayById(activeProject.id)
+    })
+
+    root.querySelector('#ltToggleSettings')?.addEventListener('click', () => {
+      settingsOpen = !settingsOpen
+      render()
     })
 
     root.querySelectorAll<HTMLButtonElement>('[data-open-tray]').forEach((btn) => {
@@ -365,12 +475,61 @@ export function mountPresenterView(root: HTMLElement): void {
 
     root.querySelector<HTMLSelectElement>('#ltModelSelect')?.addEventListener('change', async (e) => {
       if (!activeProject) return
-      activeProject.settings = {
-        ...activeProject.settings,
-        preset: (e.target as HTMLSelectElement).value
-      }
+      traySettings = applyProjectorPreset(traySettings, (e.target as HTMLSelectElement).value)
+      render()
       await persistChanges()
     })
+
+    // Tray settings panel controls
+    root.querySelectorAll<HTMLButtonElement>('[data-set-fit]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        traySettings = { ...traySettings, fitMode: b.dataset.setFit as FitMode }
+        render()
+        await persistChanges()
+      })
+    })
+    root.querySelectorAll<HTMLButtonElement>('[data-set-emulsion]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        traySettings = { ...traySettings, emulsion: b.dataset.setEmulsion as FilmEmulsion }
+        render()
+        await persistChanges()
+      })
+    })
+    root.querySelectorAll<HTMLButtonElement>('[data-set-aspect]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        traySettings = { ...traySettings, aspect: b.dataset.setAspect as AspectMode }
+        render()
+        await persistChanges()
+      })
+    })
+    root.querySelectorAll<HTMLButtonElement>('[data-set-end]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        traySettings = { ...traySettings, endOfTray: b.dataset.setEnd as EndOfTrayMode }
+        render()
+        await persistChanges()
+      })
+    })
+
+    const bindRange = (
+      id: string,
+      valId: string,
+      key: 'advanceInterval' | 'vignette' | 'grain' | 'chromaticAberration',
+      fmt: (v: number) => string
+    ) => {
+      const input = root.querySelector<HTMLInputElement>(id)
+      if (!input) return
+      input.addEventListener('input', () => {
+        const v = Number(input.value)
+        traySettings = { ...traySettings, [key]: v }
+        const lbl = root.querySelector<HTMLElement>(valId)
+        if (lbl) lbl.textContent = fmt(v)
+      })
+      input.addEventListener('change', () => void persistChanges())
+    }
+    bindRange('#ltInterval', '#ltValInterval', 'advanceInterval', (v) => `${v}s`)
+    bindRange('#ltVignette', '#ltValVig', 'vignette', (v) => `${Math.round(v * 100)}%`)
+    bindRange('#ltGrain', '#ltValGrain', 'grain', (v) => `${Math.round(v * 100)}%`)
+    bindRange('#ltCa', '#ltValCa', 'chromaticAberration', (v) => `${Math.round(v * 100)}%`)
 
     root.querySelector('#ltStartShow')?.addEventListener('click', () => {
       const target = activeProject
@@ -403,6 +562,16 @@ export function mountPresenterView(root: HTMLElement): void {
         if (i >= slides.length - 1) return
         const [item] = slides.splice(i, 1)
         slides.splice(i + 1, 0, item)
+        render()
+        await persistChanges()
+      })
+    })
+
+    root.querySelectorAll<HTMLButtonElement>('[data-cycle-fit]').forEach((b) => {
+      const i = Number(b.dataset.cycleFit)
+      b.addEventListener('click', async () => {
+        const cur = slides[i].fitMode
+        slides[i].fitMode = cur === undefined ? 'mask' : cur === 'mask' ? 'cover' : undefined
         render()
         await persistChanges()
       })

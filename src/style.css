@@ -3050,6 +3050,15 @@ kbd {
   display: block;
 }
 
+.lt-mount-window.fit-mask img {
+  object-fit: contain;
+  background: #090807;
+}
+
+.lt-mount-window.fit-cover img {
+  object-fit: cover;
+}
+
 .lt-excluded-stamp {
   position: absolute;
   inset: 0;
@@ -3086,8 +3095,8 @@ kbd {
 
 .lt-mount-actions {
   display: grid;
-  grid-template-columns: 32px 32px 1fr;
-  gap: 5px;
+  grid-template-columns: 26px 26px 1fr 1fr;
+  gap: 4px;
 }
 
 .lt-mount-actions button {
@@ -3097,10 +3106,11 @@ kbd {
   border-radius: 3px;
   height: 24px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   cursor: pointer;
+  padding: 0 3px;
 }
 
 .lt-mount-actions button:hover:not(:disabled) {
@@ -3113,10 +3123,97 @@ kbd {
   cursor: default;
 }
 
+.lt-mount-actions .lt-fit-btn.overridden {
+  background: #3a3228;
+  border-color: #3a3228;
+  color: #ffd58a;
+}
+
 .lt-mount-actions .lt-toggle-hide.is-hidden {
   background: #2d4c32;
   border-color: #2d4c32;
   color: #eef5ef;
+}
+
+/* Collapsible Tray Projector & Optics Settings Panel */
+.lt-active-btn {
+  border-color: #ffa638 !important;
+  color: #ffd58a !important;
+}
+
+.lt-settings-panel {
+  background: #171512;
+  border-bottom: 1px solid #2b2620;
+  padding: 18px 24px 14px;
+}
+
+.lt-settings-grid {
+  max-width: 1480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 22px;
+}
+
+.lt-set-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lt-set-group label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: #9e9688;
+}
+
+.lt-seg {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.lt-seg button {
+  flex: 1;
+  min-width: 64px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  border: 1px solid #302b24;
+  background: #1e1c18;
+  color: #b5ad9e;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.lt-seg button:hover {
+  border-color: #544c40;
+  color: #f0e8d8;
+}
+
+.lt-seg button.active {
+  background: #2a241c;
+  border-color: #ffa638;
+  color: #ffd58a;
+}
+
+.lt-settings-foot {
+  max-width: 1480px;
+  margin: 14px auto 0;
+  padding-top: 10px;
+  border-top: 1px solid #24201b;
+  font-size: 12px;
+  color: #8f8779;
+}
+
+.lt-settings-foot code {
+  font-family: var(--font-mono);
+  color: #7cc486;
 }
 
 /* Optional bottom live-deck strip (only shown when a Projector window is open) */
