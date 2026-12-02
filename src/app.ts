@@ -165,11 +165,12 @@ export class App {
       onPickFiles: () => this.openFilePicker(),
       onLoadDemo: async () => this.loadDemoMagazine(),
       onOpenProject: async (id, openLightTable) => {
+        if (openLightTable) {
+          location.href = `${baseUrl}?mode=presenter&project=${encodeURIComponent(id)}`
+          return
+        }
         await this.loadLocalProject(id)
         this.startDesk.close()
-        if (openLightTable) {
-          window.open(`${baseUrl}?mode=presenter`, 'diashow-presenter', 'width=1360,height=860')
-        }
       },
       onResumeStage: () => this.wakeHud(),
       hasActiveSlides: () => this.deck.length > 0
@@ -177,7 +178,10 @@ export class App {
 
     const params = new URLSearchParams(location.search)
     const modeParam = params.get('mode')
-    if (params.get('demo') === '1') {
+    const projectParam = params.get('project')
+    if (projectParam) {
+      void this.loadLocalProject(projectParam)
+    } else if (params.get('demo') === '1') {
       void this.loadDemoMagazine()
     } else if (modeParam !== 'stage') {
       void this.startDesk.open()

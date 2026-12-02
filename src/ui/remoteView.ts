@@ -45,7 +45,10 @@ export function mountRemoteView(root: HTMLElement): void {
           <div class="remote-brand">
             <span>DIASHOW · MK II</span>
           </div>
-          <span class="remote-status" id="remoteConn">SYNC</span>
+          <div class="remote-top-right">
+            <span class="remote-status" id="remoteConn">SYNC</span>
+            <button class="remote-fs-btn" id="btnRemoteFs" title="Toggle Fullscreen" aria-label="Fullscreen">${ICONS.fullscreen}</button>
+          </div>
         </div>
 
         <!-- Minimal glowing Nixie tube window: 000 / 000 with unlit ghost cathodes -->
@@ -159,6 +162,36 @@ export function mountRemoteView(root: HTMLElement): void {
     vibrate(15)
     sync.sendCommand({ action: 'rotate-slide' })
   })
+
+  const btnRemoteFs = root.querySelector<HTMLButtonElement>('#btnRemoteFs')
+  if (btnRemoteFs) {
+    const docEl = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void
+    }
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null
+      webkitExitFullscreen?: () => Promise<void> | void
+    }
+    if (!docEl.requestFullscreen && !docEl.webkitRequestFullscreen) {
+      btnRemoteFs.style.display = 'none'
+    } else {
+      btnRemoteFs.addEventListener('click', () => {
+        vibrate(12)
+        const isFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement)
+        if (isFs) {
+          void (doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.())
+        } else {
+          void (docEl.requestFullscreen?.() ?? docEl.webkitRequestFullscreen?.())
+        }
+      })
+      const syncFsState = () => {
+        const isFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement)
+        btnRemoteFs.classList.toggle('active', isFs)
+      }
+      document.addEventListener('fullscreenchange', syncFsState)
+      document.addEventListener('webkitfullscreenchange', syncFsState)
+    }
+  }
 
   btnGuestQr.addEventListener('click', () => {
     guestDrawerOpen = !guestDrawerOpen

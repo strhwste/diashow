@@ -71,12 +71,10 @@
 
   <!-- Brand Mark + Embossed Wordmark & Human Tagline (fits cleanly with generous right margin!) -->
   <g transform="translate(330, 88)">
-    <!-- Mini 35mm Slide Mount Logo Mark -->
+    <!-- Mini 35mm Slide Mount Logo Mark (hollow cutout window) -->
     <g transform="translate(0, 6)">
-      <rect x="0" y="0" width="44" height="44" rx="5.5" fill="#e6dece" stroke="#221e19" stroke-width="2"/>
-      <rect x="8" y="5.5" width="11" height="2.4" rx="0.8" fill="#d94a1c"/>
-      <rect x="8" y="12" width="28" height="21" rx="2" fill="#141210"/>
-      <rect x="9.5" y="13.5" width="25" height="18" rx="1.5" fill="#ffa638"/>
+      <path fill-rule="evenodd" d="M5.5 0 H38.5 A5.5 5.5 0 0 1 44 5.5 V38.5 A5.5 5.5 0 0 1 38.5 44 H5.5 A5.5 5.5 0 0 1 0 38.5 V5.5 A5.5 5.5 0 0 1 5.5 0 Z M10 13 H34 A2 2 0 0 1 36 15 V29 A2 2 0 0 1 34 31 H10 A2 2 0 0 1 8 29 V15 A2 2 0 0 1 10 13 Z" fill="#e6dece" stroke="#221e19" stroke-width="1.8"/>
+      <rect x="8.5" y="6" width="10.5" height="2.4" rx="0.8" fill="#d94a1c"/>
     </g>
     <text x="60" y="44" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="14" fill="#ebe3d2">DIASHOW</text>
     <text x="2" y="80" font-family="SF Mono, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="#c7bfb0">WARM 1970S SLIDE EVENINGS · 100% PRIVATE &amp; LOCAL</text>
