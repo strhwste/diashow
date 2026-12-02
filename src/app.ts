@@ -44,6 +44,7 @@ export class App {
   private projectsModal: ProjectsModal
   private startDesk: StartDesk
   private activeLinkedProject: LocalProject | null = null
+  private excludedNames = new Set<string>()
   private hudEl: HTMLElement
   private toastEl: HTMLElement
   private hudTimer = 0
@@ -461,10 +462,11 @@ export class App {
   }
 
   private async loadFilesWithManifest(files: File[], manifest: TrayManifest | null): Promise<void> {
-    let ordered = files
+    this.excludedNames = new Set(manifest?.excluded ?? [])
+    let ordered = files.filter((f) => !this.excludedNames.has(f.name))
     if (manifest?.order && manifest.order.length > 0) {
       const idxMap = new Map(manifest.order.map((name, i) => [name, i]))
-      ordered = [...files].sort((a, b) => {
+      ordered = [...ordered].sort((a, b) => {
         const ia = idxMap.get(a.name) ?? 1e9
         const ib = idxMap.get(b.name) ?? 1e9
         if (ia !== ib) return ia - ib
@@ -504,6 +506,7 @@ export class App {
       name: proj.name,
       preset: this.settings.preset,
       order: this.deck.all.map((s) => s.name),
+      excluded: Array.from(this.excludedNames),
       notes,
       orientations,
       updatedAt: Date.now()
@@ -775,11 +778,15 @@ export class App {
         this.publishSyncState()
         this.syncActiveFolderManifest()
         break
-      case 'remove':
+      case 'remove': {
+        const removed = this.deck.all[cmd.index]
+        if (removed) this.excludedNames.add(removed.name)
         this.deck.removeAt(cmd.index)
         this.updateHud()
         this.publishSyncState()
+        this.syncActiveFolderManifest()
         break
+      }
       case 'preset':
         this.applySettings(applyProjectorPreset(this.settings, cmd.preset), true)
         if (this.settingsDrawer.openState) this.settingsDrawer.render()

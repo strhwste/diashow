@@ -2610,6 +2610,31 @@ kbd {
   border-left: 4px solid #c9582a;
 }
 
+.sticker-title-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sticker-edit-hint {
+  font-size: 12px;
+  color: #8a7e6b;
+  opacity: 0.45;
+  flex-shrink: 0;
+  transition: opacity 0.12s;
+}
+
+.sticker-title-btn:hover .sticker-edit-hint {
+  opacity: 1;
+}
+
 .sticker-title {
   font-family: 'Marker Felt', 'Bradley Hand', 'Segoe Print', Georgia, serif;
   font-style: italic;

@@ -23,6 +23,7 @@ export interface TrayManifest {
   name: string
   preset: string
   order: string[]
+  excluded?: string[]
   notes: Record<string, string>
   orientations: Record<string, 'normal' | 'upside-down' | 'mirrored'>
   updatedAt: number
@@ -142,6 +143,7 @@ export async function readFolderManifest(dirHandle: FileSystemDirectoryHandle): 
         name: String(raw.name || dirHandle.name),
         preset: String(raw.preset || 'valenta'),
         order: Array.isArray(raw.order) ? raw.order.map(String) : [],
+        excluded: Array.isArray(raw.excluded) ? raw.excluded.map(String) : [],
         notes: raw.notes && typeof raw.notes === 'object' ? raw.notes : {},
         orientations: raw.orientations && typeof raw.orientations === 'object' ? raw.orientations : {},
         updatedAt: Number(raw.updatedAt) || Date.now()
@@ -327,6 +329,33 @@ export async function createProject(
   }
   await saveProject(project)
   return project
+}
+
+export async function renameProject(id: string, newName: string): Promise<void> {
+  const proj = await getProject(id)
+  if (!proj) return
+  const clean = newName.trim()
+  if (!clean) return
+  proj.name = clean
+  if (proj.manifest) {
+    proj.manifest.name = clean
+    proj.manifest.updatedAt = Date.now()
+  }
+  await saveProject(proj)
+  if (proj.kind === 'folder-handle' && proj.dirHandle) {
+    const manifest: TrayManifest = proj.manifest ?? {
+      version: 1,
+      name: clean,
+      preset: proj.settings?.preset ?? 'valenta',
+      order: [],
+      excluded: [],
+      notes: {},
+      orientations: {},
+      updatedAt: Date.now()
+    }
+    manifest.name = clean
+    await writeFolderManifest(proj.dirHandle, manifest)
+  }
 }
 
 export async function deleteProject(id: string): Promise<void> {

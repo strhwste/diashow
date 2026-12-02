@@ -5,6 +5,7 @@
 import {
   deleteProject,
   listProjects,
+  renameProject,
   supportsFolderLinking
 } from '../lib/projects'
 import type { ProjectSummary } from '../lib/projects'
@@ -212,6 +213,18 @@ export class StartDesk {
         await this.render()
       })
     })
+
+    this.el.querySelectorAll<HTMLButtonElement>('[data-rename-tray]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.renameTray!
+        const current = btn.dataset.currentName || ''
+        const next = window.prompt('Label on slide magazine sticker:', current)
+        if (next && next.trim() && next.trim() !== current) {
+          await renameProject(id, next.trim())
+          await this.render()
+        }
+      })
+    })
   }
 }
 
@@ -237,14 +250,23 @@ function renderTrayBox(p: ProjectSummary): string {
       <!-- Front molded plastic face with handwritten adhesive paper sticker! -->
       <div class="cassette-front">
         <div class="cassette-sticker">
-          <div class="sticker-title">${escapeHtml(p.name)}</div>
+          <button
+            type="button"
+            class="sticker-title-btn"
+            data-rename-tray="${p.id}"
+            data-current-name="${escapeHtml(p.name)}"
+            title="Click sticker to rename tray"
+          >
+            <span class="sticker-title">${escapeHtml(p.name)}</span>
+            <span class="sticker-edit-hint">✎</span>
+          </button>
           <div class="sticker-sub">${p.slideCount} slides · ${escapeHtml(model.name)}</div>
         </div>
         <div class="cassette-foot">
           <span class="tray-storage-pill ${p.kind === 'folder-handle' ? 'linked' : ''}">${storageTag}</span>
           <div class="cassette-actions">
             <button class="btn-primary" data-open-tray="${p.id}" data-light-table="false">Project</button>
-            <button class="btn-ghost" data-open-tray="${p.id}" data-light-table="true">Light Table</button>
+            <button class="btn-ghost" data-open-tray="${p.id}" data-light-table="true" title="Edit order, exclude slides, add mount notes">Edit / Light Table</button>
           </div>
         </div>
       </div>
