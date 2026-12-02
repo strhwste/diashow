@@ -2179,6 +2179,19 @@ kbd {
   flex-wrap: wrap;
 }
 
+.desk-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.desk-logo-mark {
+  width: 24px;
+  height: 24px;
+  display: block;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
+}
+
 .desk-wordmark {
   font-size: 20px;
   font-weight: 800;

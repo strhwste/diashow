@@ -35,14 +35,14 @@
   <rect width="960" height="280" rx="8" fill="#0b0a09"/>
   <rect width="960" height="280" rx="8" fill="url(#beam)" class="breathe"/>
 
-  <!-- Warm halogen projection beam cone -->
-  <polygon points="222,146 920,18 920,266 222,158" fill="url(#coneGrad)" class="breathe"/>
+  <!-- Warm halogen projection beam cone shooting dead-center out of the lens (x=222, y=126..148) -->
+  <polygon points="222,126 930,10 930,264 222,148" fill="url(#coneGrad)" class="breathe"/>
 
   <!-- Drifting dust motes in the beam -->
-  <circle cx="310" cy="148" r="2.2" fill="#ffe2a8" class="mote1"/>
-  <circle cx="430" cy="126" r="1.8" fill="#ffd48a" class="mote2"/>
-  <circle cx="520" cy="172" r="2.4" fill="#ffe8be" class="mote3"/>
-  <circle cx="640" cy="112" r="1.6" fill="#ffd48a" class="mote4"/>
+  <circle cx="310" cy="136" r="2.2" fill="#ffe2a8" class="mote1"/>
+  <circle cx="430" cy="118" r="1.8" fill="#ffd48a" class="mote2"/>
+  <circle cx="520" cy="166" r="2.4" fill="#ffe8be" class="mote3"/>
+  <circle cx="660" cy="108" r="1.6" fill="#ffd48a" class="mote4"/>
 
   <!-- 1970s Carousel Projector silhouette (left) -->
   <g transform="translate(54, 72)">
@@ -69,15 +69,22 @@
     <rect x="112" y="90" width="16" height="7" rx="1.5" fill="#4f4a42"/>
   </g>
 
-  <!-- Embossed Wordmark & Tagline (right) -->
-  <g transform="translate(360, 114)">
-    <text x="0" y="0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="16" fill="#ebe3d2">DIASHOW</text>
-    <text x="2" y="34" font-family="SF Mono, Menlo, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="3.5" fill="#b3aa9a">1970S OPTICAL SLIDE PROJECTOR · 100% LOCAL · ZERO CLOUD</text>
+  <!-- Brand Mark + Embossed Wordmark & Human Tagline (fits cleanly with generous right margin!) -->
+  <g transform="translate(330, 88)">
+    <!-- Mini 35mm Slide Mount Logo Mark -->
+    <g transform="translate(0, 6)">
+      <rect x="0" y="0" width="44" height="44" rx="5.5" fill="#e6dece" stroke="#221e19" stroke-width="2"/>
+      <rect x="8" y="5.5" width="11" height="2.4" rx="0.8" fill="#d94a1c"/>
+      <rect x="8" y="12" width="28" height="21" rx="2" fill="#141210"/>
+      <rect x="9.5" y="13.5" width="25" height="18" rx="1.5" fill="#ffa638"/>
+    </g>
+    <text x="60" y="44" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="14" fill="#ebe3d2">DIASHOW</text>
+    <text x="2" y="80" font-family="SF Mono, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="#c7bfb0">WARM 1970S SLIDE EVENINGS · 100% PRIVATE &amp; LOCAL</text>
     <!-- Mini Nixie readout pill -->
-    <g transform="translate(2, 54)">
-      <rect x="0" y="0" width="132" height="30" rx="3" fill="#080706" stroke="#36322b" stroke-width="1.2"/>
-      <text x="66" y="20" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="14" font-weight="700" letter-spacing="2.5" fill="#ffa638">012 / 036</text>
-      <text x="150" y="20" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" letter-spacing="2" fill="#857e72">12 CLASSIC MACHINES · GPU WEBGL OPTICS · LAN REMOTE</text>
+    <g transform="translate(2, 98)">
+      <rect x="0" y="0" width="122" height="28" rx="3" fill="#080706" stroke="#36322b" stroke-width="1.2"/>
+      <text x="61" y="19" text-anchor="middle" font-family="SF Mono, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" letter-spacing="2.2" fill="#ffa638">012 / 036</text>
+      <text x="138" y="19" font-family="SF Mono, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.6" fill="#9c9485">12 CLASSIC PROJECTORS · PHONE CLICKER · TV CAST</text>
     </g>
   </g>
 </svg>

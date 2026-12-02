@@ -68,7 +68,10 @@ export class StartDesk {
 
       <div class="desk-inner">
         <header class="desk-topbar">
-          <div class="desk-wordmark">DIASHOW</div>
+          <div class="desk-brand-lockup">
+            <img src="/diashow/icon.svg" alt="" class="desk-logo-mark" width="24" height="24" />
+            <div class="desk-wordmark">DIASHOW</div>
+          </div>
           <div class="desk-top-right">
             <span class="desk-privacy-pill">100% LOCAL · NO LOGIN · ZERO CLOUD</span>
             ${
